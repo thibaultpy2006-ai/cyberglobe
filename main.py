@@ -9,10 +9,13 @@ import logging
 import os
 import re
 import time
+import xml.etree.ElementTree as ET
 from contextlib import asynccontextmanager
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 import httpx
+from dotenv import dotenv_values
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -379,7 +382,9 @@ async def ws_endpoint(ws: WebSocket):
         while True:
             await ws.receive_text()  # garde la connexion ouverte
     except WebSocketDisconnect:
-        clients.discard(ws)
+        pass
+    finally:
+        clients.discard(ws)  # quelle que soit la cause de la fermeture, pas de client fantôme
 
 
 @app.get("/favicon.ico")
@@ -395,10 +400,6 @@ def index():
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
-from dotenv import dotenv_values
-from fastapi.responses import FileResponse
-
-
 @app.get("/config")
 def get_config():
     env = dotenv_values(Path(__file__).parent / ".env")
@@ -411,9 +412,6 @@ def cesium_page():
 
 
 # ---- flux d'actualités cyber (RSS) ----
-import xml.etree.ElementTree as ET
-from email.utils import parsedate_to_datetime
-
 NEWS_FEEDS = {
     "CERT-FR": "https://www.cert.ssi.gouv.fr/feed/",
     "BleepingComputer": "https://www.bleepingcomputer.com/feed/",
