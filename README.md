@@ -1,21 +1,21 @@
 # CyberGlobe
 
-Globe 3D en direct des cyberattaques dans le monde : revendications de ransomware, failles activement exploitées (CISA KEV) et trafic aérien en temps réel, affichés sur un relief terrestre réaliste (CesiumJS).
+A live 3D globe of cyberattacks around the world: ransomware claims, actively exploited vulnerabilities (CISA KEV) and real-time air traffic, displayed on realistic terrain (CesiumJS).
 
-Outil de veille personnel : il ne scanne ni n'attaque rien. Il agrège uniquement des flux publics et les met en forme pour suivre l'actualité cyber et comprendre la nature des incidents au fil de l'eau.
+A personal threat-watch tool: it scans and attacks nothing. It only aggregates public feeds and formats them to follow cyber news and understand the nature of incidents as they happen.
 
 ## Sources
 
-| Flux | Usage |
+| Feed | Use |
 |---|---|
-| [ransomware.live](https://ransomware.live) | Revendications de groupes de ransomware |
-| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Failles activement exploitées, avec lien vers les CVE citées par les victimes |
-| [OpenSky Network](https://opensky-network.org) | Positions d'avions en vol (mode anonyme ou OAuth2) |
-| Flux RSS cyber (CERT-FR, BleepingComputer, The Hacker News, Krebs, SecurityWeek, ZATAZ) | Actualité agrégée |
+| [ransomware.live](https://ransomware.live) | Ransomware group claims |
+| [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | Actively exploited vulnerabilities, linked to the CVEs cited for victims |
+| [OpenSky Network](https://opensky-network.org) | Positions of aircraft in flight (anonymous mode or OAuth2) |
+| Cyber RSS feeds (CERT-FR, BleepingComputer, The Hacker News, Krebs, SecurityWeek, ZATAZ) | Aggregated news |
 
-Un score (`brut` → `corrobore` → `confirme`) est calculé par événement selon ses signaux (source automatique, revendication, confirmation officielle, correspondance avec le catalogue KEV).
+Each event gets a confidence score (`brut` raw → `corrobore` corroborated → `confirme` confirmed) based on its signals (automated source, claim, official confirmation, match with the KEV catalogue).
 
-Le fichier `group_origins.json` associe, à la main et avec une source citée, une origine présumée à certains groupes connus : une estimation documentée, jamais une preuve d'attribution.
+The `group_origins.json` file maps some well-known groups, by hand and with a cited source, to a presumed origin: a documented estimate, never proof of attribution.
 
 ## Installation
 
@@ -23,18 +23,18 @@ Le fichier `group_origins.json` associe, à la main et avec une source citée, u
 git clone https://github.com/thibaultpy2006-ai/cyberglobe.git
 cd cyberglobe
 python -m pip install -r requirements.txt
-cp .env.example .env   # jeton Cesium ion gratuit, voir ci-dessous
+cp .env.example .env   # free Cesium ion token, see below
 uvicorn main:app --reload
 ```
 
-Puis ouvrir `http://127.0.0.1:8000` (vue WebGL globe.gl) ou `http://127.0.0.1:8000/cesium` (relief 3D CesiumJS).
+Then open `http://127.0.0.1:8000` (globe.gl WebGL view) or `http://127.0.0.1:8000/cesium` (CesiumJS 3D terrain).
 
-Un jeton [Cesium ion](https://ion.cesium.com/tokens) gratuit est nécessaire pour la vue Cesium (terrain, imagerie satellite). Le compte OpenSky est optionnel : sans lui, l'outil fonctionne en mode anonyme avec un quota réduit.
+A free [Cesium ion](https://ion.cesium.com/tokens) token is required for the Cesium view (terrain, satellite imagery). An OpenSky account is optional: without it, the tool runs in anonymous mode with a lower quota.
 
 ## Architecture
 
-FastAPI sert une API REST (`/api/events`, `/api/kev`, `/api/news`) et un flux WebSocket (`/ws`) qui pousse en direct les nouveaux événements aux clients connectés. Le frontend (vanilla JS) les affiche sur le globe.
+FastAPI serves a REST API (`/api/events`, `/api/kev`, `/api/news`) and a WebSocket stream (`/ws`) that pushes new events live to connected clients. The frontend (vanilla JS) displays them on the globe.
 
 ## Licence
 
-MIT — voir [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
