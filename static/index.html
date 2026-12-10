@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberGlobe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sea:#06161f; --panel:#08202bdd; --line:#1c3f50; --ink:#dbe8ee; --dim:#7f9aa8;
+    --brut:#8fa3ad; --corr:#f0a93b; --conf:#ef476f; --heat:#ef7b45;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--sea);color:var(--ink);
+    font:14px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden}
+  #globe{position:fixed;inset:0}
+  h2{margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--dim)}
+  h2:first-child{margin-top:0}
+  button,input,select{font:inherit;color:inherit}
+  button{background:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  button:hover{border-color:var(--dim)}
+  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--corr);outline-offset:2px}
+  a{color:var(--corr)}
+  .glass{background:var(--panel);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px}
+
+  header{position:fixed;top:20px;left:24px;z-index:2;pointer-events:none}
+  header h1{margin:0;font-size:32px;font-weight:800;letter-spacing:-.025em}
+  header p{margin:2px 0 0;color:var(--dim)}
+  #live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c0392b;margin-right:7px}
+  #live.on{background:#3ddc97}
+
+  #left{position:fixed;z-index:2;top:104px;left:24px;bottom:112px;width:290px;padding:16px;overflow:auto}
+  .seg{display:flex;gap:6px}
+  .seg button{flex:1;padding:5px 0}
+  .seg button.on{background:#17495e;border-color:#3aa6c9}
+  label.row{display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer}
+  label.row i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+  input[type=search],select{width:100%;background:#0a2431;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+  #chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #chips button{background:#17495e;border-color:#3aa6c9;padding:2px 9px}
+  .bars{display:flex;flex-direction:column;gap:3px}
+  .bar{position:relative;display:flex;justify-content:space-between;gap:8px;padding:3px 8px;border:0;
+    border-radius:6px;text-align:left;width:100%;overflow:hidden;background:#0a2431}
+  .bar::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--k);opacity:.55}
+  .bar span{position:relative}
+  .empty{color:var(--dim);font-size:13px}
+  .note{color:var(--dim);font-size:12px;margin:6px 0 0}
+
+  #right{position:fixed;z-index:2;top:20px;right:24px;bottom:112px;width:330px;display:flex;flex-direction:column}
+  #tabs{display:flex;padding:8px;gap:6px}
+  #tabs button{flex:1}
+  #tabs button.on{background:#17495e;border-color:#3aa6c9}
+  #tabbody{flex:1;overflow:auto;padding:0 14px 14px}
+  .item{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);
+    border-radius:0;padding:8px 2px}
+  .item b{font-weight:600}
+  .item small{display:block;color:var(--dim)}
+  .tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;font-size:12px;
+    background:#7a1f3d;color:#ffd5df}
+  .kevhead{padding:4px 2px 10px;color:var(--dim)}
+  .kevhead b{color:var(--ink)}
+
+  #timeline{position:fixed;z-index:2;left:24px;right:24px;bottom:20px;height:80px;padding:10px 14px 8px}
+  #timeline p{margin:0 0 4px;color:var(--dim);font-size:12px}
+  #bars{display:flex;align-items:flex-end;gap:3px;height:44px}
+  #bars div{flex:1;min-height:2px;background:#27566b;border-radius:2px 2px 0 0}
+  #bars div.in{background:var(--heat)}
+
+  aside#detail{position:fixed;top:0;right:0;bottom:0;width:min(400px,100vw);z-index:5;
+    background:#08202bf2;border-left:1px solid var(--line);padding:22px;overflow:auto;
+    transform:translateX(100%);transition:transform .25s}
+  aside#detail.open{transform:none}
+  aside h3{margin:12px 0 2px;font-size:21px;line-height:1.2}
+  aside dl{margin:16px 0;display:grid;grid-template-columns:110px 1fr;gap:8px 12px}
+  aside dt{color:var(--dim)} aside dd{margin:0;overflow-wrap:anywhere}
+  .ctx{border-left:3px solid var(--heat);padding:2px 0 2px 12px;margin:16px 0;color:var(--dim)}
+  .ctx b{color:var(--ink)}
+
+  .plane{width:18px;height:18px;margin:-9px 0 0 -9px;color:#9be7ff;cursor:pointer;pointer-events:auto;
+    filter:drop-shadow(0 0 3px #000)}
+  .plane svg{width:100%;height:100%;fill:currentColor;transform:rotate(var(--r))}
+  @media (max-width:1000px){#left,#right{display:none}}
+  @media (prefers-reduced-motion:reduce){aside#detail{transition:none}}
+</style>
+</head>
+<body>
+<div id="globe"></div>
+
+<header>
+  <h1>CyberGlobe</h1>
+  <p><span id="live"></span><span id="count">Connexion au flux…</span></p>
+</header>
+
+<section id="left" class="glass" aria-label="Filtres et statistiques">
+  <h2>Période</h2>
+  <div class="seg" id="period">
+    <button data-d="1">24 h</button><button data-d="7" class="on">7 j</button>
+    <button data-d="30">30 j</button><button data-d="0">Tout</button>
+  </div>
+  <h2>Statut</h2>
+  <label class="row" style="--c:var(--brut)"><input type="checkbox" data-s="brut" checked><i></i>Brut</label>
+  <label class="row" style="--c:var(--corr)"><input type="checkbox" data-s="corrobore" checked><i></i>Corroboré</label>
+  <label class="row" style="--c:var(--conf)"><input type="checkbox" data-s="confirme" checked><i></i>Confirmé</label>
+  <h2>Recherche</h2>
+  <input type="search" id="q" placeholder="Victime, groupe, pays, secteur" aria-label="Recherche">
+  <h2>Groupe</h2>
+  <select id="group" aria-label="Groupe"><option value="">Tous les groupes</option></select>
+  <h2>Fond de carte</h2>
+  <select id="style" aria-label="Fond de carte">
+    <option value="nuit">Nuit : villes illuminées et relief</option>
+    <option value="satellite">Satellite : océans et continents</option>
+    <option value="sombre">Sombre : minimal pour l'analyse</option>
+  </select>
+  <h2>Couches du globe</h2>
+  <label class="row"><input type="checkbox" id="l-countries" checked>Pays colorés selon l'activité</label>
+  <label class="row"><input type="checkbox" id="l-hex">Colonnes de densité</label>
+  <label class="row"><input type="checkbox" id="l-points" checked>Points par événement</label>
+  <label class="row"><input type="checkbox" id="l-alert" checked>Alerte : rouge clignotant</label>
+  <label class="row"><input type="checkbox" id="l-arcs" checked>Faisceaux attaquant vers victime</label>
+  <label class="row"><input type="checkbox" id="l-planes" checked>Avions en direct</label>
+  <label class="row"><input type="checkbox" id="l-clouds" checked>Nuages</label>
+  <label class="row"><input type="checkbox" id="l-borders" checked>Frontières et côtes fines</label>
+  <label class="row"><input type="checkbox" id="l-cities" checked>Villes (visibles au zoom)</label>
+  <label class="row"><input type="checkbox" id="l-rotate" checked>Rotation automatique</label>
+  <p class="note">Les faisceaux n'existent que pour les groupes dont l'origine est renseignée dans group_origins.json. En mode alerte, le statut reste visible dans la fiche.</p>
+  <div id="chips"></div>
+  <h2>Pays les plus touchés</h2><div class="bars" id="topCountries"></div>
+  <h2>Groupes les plus actifs</h2><div class="bars" id="topGroups"></div>
+  <h2>Secteurs visés</h2><div class="bars" id="topSectors"></div>
+</section>
+
+<section id="right" class="glass" aria-label="Flux et failles exploitées">
+  <div id="tabs">
+    <button data-t="feed" class="on">En direct</button>
+    <button data-t="kev">Failles exploitées</button>
+  </div>
+  <div id="tabbody" aria-live="polite"></div>
+</section>
+
+<section id="timeline" class="glass" aria-label="Revendications par jour">
+  <p>Revendications par jour sur 30 jours, en orange la période affichée</p>
+  <div id="bars"></div>
+</section>
+
+<aside id="detail" aria-label="Détail"></aside>
+
+<script src="https://unpkg.com/globe.gl"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const STATUS = {brut:{c:"#8fa3ad",l:"Brut"}, corrobore:{c:"#f0a93b",l:"Corroboré"}, confirme:{c:"#ef476f",l:"Confirmé"}};
+const SIGNALS = {source_auto:"flux automatique", claim:"revendication du groupe",
+  kev:"faille citée au catalogue KEV", second_source:"seconde source", official:"source officielle"};
+const DAY = 864e5;
+const regionNames = (() => { try { return new Intl.DisplayNames(["fr"], {type:"region"}); } catch { return null; } })();
+const cname = c => { try { return regionNames?.of(c) || c; } catch { return c; } };
+const when = e => { const x = Date.parse(e.ts); return isNaN(x) ? null : x; };
+const fmtDate = ts => { const x = Date.parse(ts); return isNaN(x) ? (ts || "inconnue") : new Date(x).toLocaleString("fr-FR"); };
+
+const events = new Map();
+let kev = {total:0, ransomware_known:0, recent:[]};
+let counts = new Map(), hoverD = null, tab = "feed";
+let origins = {}, pulses = [], curRecent = [], blink = true;
+const feedItems = [];
+const F = {days:7, status:new Set(["brut","corrobore","confirme"]), group:"", country:"", q:"",
+  layers:{countries:true, hex:false, points:true, alert:true, arcs:true, planes:true, clouds:true, borders:true, cities:true}};
+
+/* ---------- couleurs de chaleur ---------- */
+const STOPS = [[246,196,91],[239,123,69],[239,71,111],[163,21,79]];
+function heat(n, max, boost = 0){
+  if (n <= 0) return "rgba(0,0,0,0)";
+  const t = Math.min(1, Math.log(1 + n) / Math.log(1 + Math.max(max, 2)));
+  const p = t * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(p)), f = p - i;
+  const c = STOPS[i].map((v, k) => Math.round(v + (STOPS[i+1][k] - v) * f));
+  return `rgba(${c[0]},${c[1]},${c[2]},${Math.min(1, 0.35 + 0.5 * t + boost)})`;
+}
+const isRecent = e => { const x = when(e); return x !== null && Date.now() - x < DAY; };
+const pointColor = e => !F.layers.alert ? STATUS[e.status].c
+  : isRecent(e) ? (blink ? "#ff2a4d" : "#8a1230") : "#b3173f";
+const pointAlt = e => F.layers.alert && isRecent(e) ? 0.14 : 0.012;
+const pointRad = e => F.layers.alert && isRecent(e) ? 0.1 : 0.3;
+function refreshRings(){ globe.ringsData(F.layers.alert ? [...new Set([...curRecent, ...pulses])] : pulses); }
+const iso = d => {
+  const p = d.properties || {};
+  const a = p.ISO_A2_EH && p.ISO_A2_EH !== "-99" ? p.ISO_A2_EH : p.ISO_A2;
+  return a && a !== "-99" ? a : "";
+};
+
+/* ---------- globe ---------- */
+const globe = Globe()($("#globe"))
+  .backgroundColor("#06161f")
+  .atmosphereAltitude(0.22)
+  .polygonSideColor(() => "rgba(0,0,0,0)")
+  .polygonsTransitionDuration(250)
+  .polygonLabel(d => `<b>${esc(d.properties.NAME || iso(d))}</b><br>${counts.get(iso(d)) || 0} événement(s)`)
+  .onPolygonHover(d => { hoverD = d; updatePolys(); })
+  .onPolygonClick(d => { const c = iso(d); if (c) setCountry(F.country === c ? "" : c); })
+  .pointLat("lat").pointLng("lng")
+  .pointColor(e => pointColor(e))
+  .pointAltitude(e => pointAlt(e)).pointRadius(e => pointRad(e))
+  .pointLabel(e => `<b>${esc(e.victim)}</b><br>${esc(e.group)} · ${esc(cname(e.country))}`)
+  .onPointClick(openEvent)
+  .hexBinPointLat("lat").hexBinPointLng("lng").hexBinPointWeight(() => 1)
+  .hexBinResolution(3).hexMargin(0.25)
+  .hexAltitude(d => 0.012 + d.sumWeight * 0.01)
+  .hexTopColor(d => heat(d.sumWeight, 12, 0.15))
+  .hexSideColor(d => heat(d.sumWeight, 12))
+  .hexLabel(d => `${d.sumWeight} événement(s) dans cette zone`)
+  .ringLat("lat").ringLng("lng")
+  .ringColor(e => t => `rgba(${F.layers.alert ? "255,42,77" : (e.status === "confirme" ? "239,71,111" : "240,169,59")},${1 - t})`)
+  .ringMaxRadius(4.5).ringPropagationSpeed(1.6).ringRepeatPeriod(1300)
+  .arcStartLat("startLat").arcStartLng("startLng").arcEndLat("endLat").arcEndLng("endLng")
+  .arcColor(() => ["rgba(255,140,60,.95)", "rgba(255,42,77,.95)"])
+  .arcStroke(0.4).arcDashLength(0.35).arcDashGap(0.18).arcDashAnimateTime(2200)
+  .arcAltitudeAutoScale(0.35)
+  .arcLabel(a => `<b>${esc(a.e.group)}</b> vers ${esc(a.e.victim)}<br>origine présumée : ${esc(cname(a.o.country))} (confiance ${esc(a.o.confidence)})`);
+globe.pointOfView({lat:30, lng:10, altitude:2.1});
+
+/* ---------- villes, frontières fines, avions, nuages ---------- */
+const RAW = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/";
+const CLOUDS_URL = "https://raw.githubusercontent.com/vasturiano/three-globe/master/example/clouds/clouds.png";
+const PLANE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
+const CITY_MIN = [Infinity, 8e6, 3e6, 1e6];
+const RM = 111320;
+let cities = [], cityLevel = -1, paths = [], planes = [], planeTs = 0, planeCount = 0, iconTimer = null, cloudMesh = null;
+let pathBorder = "rgba(170,205,225,.45)", pathCoast = "rgba(120,200,235,.6)";
+let lastPov = {lat:30, lng:10, altitude:2.1};
+
+globe
+  .labelLat("lat").labelLng("lng").labelText("name")
+  .labelSize(d => 0.28 + Math.min(0.25, d.pop / 6e7))
+  .labelDotRadius(0.14).labelColor(() => "rgba(235,245,250,.88)")
+  .labelResolution(2).labelAltitude(0.004)
+  .pathPoints("pts").pathPointLat(p => p[1]).pathPointLng(p => p[0])
+  .pathPointAlt(0.0025).pathTransitionDuration(0)
+  .pathColor(d => d.kind === "coast" ? pathCoast : pathBorder)
+  .particleLat("lat").particleLng("lng").particleAltitude("alt")
+  .particlesSize(0.9).particlesSizeAttenuation(true).particlesColor(() => "#9be7ff")
+  .htmlLat("lat").htmlLng("lng").htmlAltitude("alt").htmlElement(planeEl)
+  .onZoom(pov => { lastPov = pov; updateCities(pov.altitude); scheduleIcons(); });
+
+const toLines = (fc, kind) => fc.features.flatMap(f => {
+  const g = f.geometry, ls = g.type === "LineString" ? [g.coordinates] : g.coordinates;
+  return ls.map(pts => ({pts, kind}));
+});
+Promise.all([
+  fetch(RAW + "ne_50m_admin_0_boundary_lines_land.geojson").then(r => r.json()),
+  fetch(RAW + "ne_50m_coastline.geojson").then(r => r.json()),
+]).then(([b, c]) => { paths = [...toLines(b, "border"), ...toLines(c, "coast")]; refreshLayers(); }).catch(() => {});
+fetch(RAW + "ne_50m_populated_places_simple.geojson").then(r => r.json()).then(g => {
+  cities = g.features.map(f => ({name:f.properties.name, lat:f.properties.latitude,
+    lng:f.properties.longitude, pop:f.properties.pop_max || 0}))
+    .filter(c => c.pop >= 1e6 && isFinite(c.lat) && isFinite(c.lng));
+  updateCities(lastPov.altitude, true);
+}).catch(() => {});
+
+const cityLevelFor = a => a > 1.7 ? 0 : a > 1.1 ? 1 : a > 0.6 ? 2 : 3;
+function updateCities(alt, force){
+  const lvl = F.layers.cities ? cityLevelFor(alt) : 0;
+  if (lvl === cityLevel && !force) return;
+  cityLevel = lvl;
+  globe.labelsData(lvl ? cities.filter(c => c.pop >= CITY_MIN[lvl]) : []);
+}
+function refreshLayers(){
+  globe.pathsData(F.layers.borders ? paths : []);
+  updateCities(lastPov.altitude, true);
+  stepPlanes();
+  if (cloudMesh) cloudMesh.visible = F.layers.clouds;
+  updatePolys();
+}
+
+/* avions : position extrapolée entre deux relevés (cap et vitesse) */
+const planeAlt = m => 0.006 + Math.min(Math.max(m, 0), 13000) / 13000 * 0.02;
+function setPlanes(ts, items){
+  planeTs = ts;
+  planes = items.map(a => ({id:a[0], cs:a[1], lat0:a[2], lng0:a[3], altm:a[4], v:a[5], trk:a[6],
+    ctry:a[7], lat:a[2], lng:a[3], alt:planeAlt(a[4])}));
+  stepPlanes(); render();
+}
+function stepPlanes(){
+  if (!F.layers.planes || !planes.length){
+    globe.particlesData([]); globe.htmlElementsData([]); planeCount = 0; return;
+  }
+  const dt = Math.min(1500, Math.max(0, Date.now() / 1000 - planeTs));
+  for (const p of planes){
+    const a = p.trk * Math.PI / 180, cl = Math.max(0.2, Math.cos(p.lat0 * Math.PI / 180));
+    p.lat = Math.max(-85, Math.min(85, p.lat0 + p.v * Math.cos(a) * dt / RM));
+    p.lng = ((p.lng0 + p.v * Math.sin(a) * dt / (RM * cl) + 540) % 360) - 180;
+  }
+  globe.particlesData([planes]);
+  planeCount = planes.length;
+  updateIcons();
+}
+setInterval(stepPlanes, 4000);
+function scheduleIcons(){ clearTimeout(iconTimer); iconTimer = setTimeout(updateIcons, 350); }
+function updateIcons(){
+  if (!F.layers.planes || lastPov.altitude > 0.9){ globe.htmlElementsData([]); return; }
+  const cl = Math.cos(lastPov.lat * Math.PI / 180), near = [];
+  for (const p of planes){
+    const dl = ((p.lng - lastPov.lng + 540) % 360) - 180, dy = p.lat - lastPov.lat;
+    const d2 = dy * dy + (dl * cl) * (dl * cl);
+    if (d2 < 900) near.push([d2, p]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  globe.htmlElementsData(near.slice(0, 120).map(x => x[1]));
+}
+function planeEl(p){
+  const el = document.createElement("div");
+  el.className = "plane";
+  el.style.setProperty("--r", `${p.trk}deg`);
+  el.title = `${p.cs || p.id} · ${Math.round(p.altm * 3.281)} ft · ${Math.round(p.v * 3.6)} km/h`;
+  el.innerHTML = PLANE_SVG;
+  el.onclick = () => openPlane(p);
+  return el;
+}
+function openPlane(p){
+  openPanel(`
+    <h3>${esc(p.cs || p.id)}</h3>
+    <div style="color:#9be7ff">Avion en direct (position extrapolée)</div>
+    <dl>
+      <dt>Code OACI</dt><dd>${esc(p.id)}</dd>
+      <dt>Pays d'immatriculation</dt><dd>${esc(p.ctry) || "inconnu"}</dd>
+      <dt>Altitude</dt><dd>${Math.round(p.altm)} m (${Math.round(p.altm * 3.281)} ft)</dd>
+      <dt>Vitesse</dt><dd>${Math.round(p.v * 3.6)} km/h</dd>
+      <dt>Cap</dt><dd>${Math.round(p.trk)}°</dd>
+      <dt>Source</dt><dd>OpenSky Network (ADS-B)</dd>
+    </dl>`);
+}
+
+/* relief, éclat de la mer et nuages, une fois la texture chargée */
+function loadTex(url, Tex){
+  return new Promise((res, rej) => {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    img.onload = () => { const t = new Tex(img); t.needsUpdate = true; res(t); };
+    img.onerror = rej; img.src = url;
+  });
+}
+function enhanceGlobe(){
+  const m = globe.globeMaterial();
+  const wait = setInterval(() => {
+    if (!m.map) return;
+    clearInterval(wait);
+    const Tex = m.map.constructor;
+    // avions : petits disques ronds plutôt que des carrés
+    const cv = document.createElement("canvas"); cv.width = cv.height = 32;
+    const cx = cv.getContext("2d"); cx.fillStyle = "#8fe3ff";
+    cx.beginPath(); cx.arc(16, 16, 12, 0, Math.PI * 2); cx.fill();
+    const dot = new Tex(cv); dot.needsUpdate = true;
+    globe.particlesTexture(dot);
+    m.bumpScale = 7;
+    try { m.specular = new m.color.constructor("#5aa7c9"); m.shininess = 16; } catch {}
+    loadTex(BASE + "earth-water.png", Tex).then(t => { m.specularMap = t; m.needsUpdate = true; }).catch(() => {});
+    let mesh = null;
+    globe.scene().traverse(o => { if (o.material === m) mesh = o; });
+    if (!mesh) return;
+    loadTex(CLOUDS_URL, Tex).then(t => {
+      const geo = new mesh.geometry.constructor(globe.getGlobeRadius() * 1.005, 75, 75);
+      const mat = new m.constructor({map:t, transparent:true, opacity:0.42, depthWrite:false});
+      cloudMesh = new mesh.constructor(geo, mat);
+      cloudMesh.rotation.y = mesh.rotation.y;
+      cloudMesh.raycast = () => {};
+      cloudMesh.visible = F.layers.clouds;
+      mesh.parent.add(cloudMesh);
+      (function spin(){ cloudMesh.rotation.y += 0.00008; requestAnimationFrame(spin); })();
+    }).catch(() => {});
+  }, 400);
+}
+
+/* ---------- fonds de carte ---------- */
+const BASE = "https://unpkg.com/three-globe/example/img/";
+const STYLES = {
+  nuit:      {img:"earth-night.jpg",       bump:true,  atmo:"#3aa6c9", line:"rgba(150,195,215,.22)", border:"rgba(170,205,225,.45)", coast:"rgba(120,200,235,.6)"},
+  satellite: {img:"earth-blue-marble.jpg", bump:true,  atmo:"#6bb7ff", line:"rgba(255,255,255,.38)", border:"rgba(255,255,255,.6)", coast:"rgba(255,255,255,.4)"},
+  sombre:    {img:"earth-dark.jpg",        bump:false, atmo:"#2a7a96", line:"rgba(150,195,215,.32)", border:"rgba(150,195,215,.5)", coast:"rgba(90,170,200,.55)"},
+};
+let lineColor = STYLES.nuit.line;
+function applyStyle(k){
+  const st = STYLES[k] || STYLES.nuit;
+  globe.globeImageUrl(BASE + st.img)
+    .bumpImageUrl(st.bump ? BASE + "earth-topology.png" : null)
+    .backgroundImageUrl(BASE + "night-sky.png")
+    .atmosphereColor(st.atmo);
+  lineColor = st.line; pathBorder = st.border; pathCoast = st.coast;
+  globe.pathColor(d => d.kind === "coast" ? pathCoast : pathBorder);
+  updatePolys();
+  try { localStorage.setItem("cg-style", k); } catch {}
+}
+const ctl = globe.controls();
+ctl.autoRotateSpeed = 0.4;
+ctl.autoRotate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+$("#l-rotate").checked = ctl.autoRotate;
+addEventListener("resize", () => globe.width(innerWidth).height(innerHeight));
+
+fetch("https://unpkg.com/three-globe/example/datasets/ne_110m_admin_0_countries.geojson")
+  .then(r => r.json())
+  .then(g => { globe.polygonsData(g.features.filter(d => iso(d) !== "AQ")); updatePolys(); })
+  .catch(() => {});
+
+function updatePolys(){
+  const max = Math.max(1, ...counts.values());
+  globe
+    .polygonCapColor(d => {
+      if (!F.layers.countries) return "rgba(0,0,0,0)";
+      const n = counts.get(iso(d)) || 0;
+      if (d === hoverD) return n ? heat(n, max, 0.2) : "rgba(120,180,210,.12)";
+      return heat(n, max);
+    })
+    .polygonStrokeColor(d => iso(d) === F.country ? "#ffffff" : (F.layers.borders ? null : lineColor))
+    .polygonAltitude(d => {
+      if (!F.layers.countries) return 0.001;
+      const n = counts.get(iso(d)) || 0;
+      return (d === hoverD ? 0.03 : 0.006) + (n ? Math.min(n, 40) / 1400 : 0);
+    });
+}
+
+/* ---------- filtres ---------- */
+function filtered(o = {}){
+  const now = Date.now(), q = F.q.trim().toLowerCase();
+  return [...events.values()].filter(e => {
+    if (!F.status.has(e.status)) return false;
+    if (F.group && e.group !== F.group) return false;
+    if (!o.noCountry && F.country && e.country !== F.country) return false;
+    if (!o.noPeriod && F.days){ const x = when(e); if (x !== null && now - x > F.days * DAY) return false; }
+    if (q && !`${e.victim} ${e.group} ${e.country} ${e.sector}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+function tally(list, key){
+  const m = new Map();
+  list.forEach(e => m.set(e[key], (m.get(e[key]) || 0) + 1));
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+function barList(el, entries, color, onClick, label = x => x){
+  const top = entries.slice(0, 6), max = top.length ? top[0][1] : 1;
+  el.innerHTML = top.length ? "" : '<div class="empty">Aucun résultat</div>';
+  top.forEach(([k, n]) => {
+    const b = document.createElement("button");
+    b.className = "bar";
+    b.style.cssText = `--w:${Math.round(100 * n / max)}%;--k:${color}`;
+    b.innerHTML = `<span>${esc(label(k))}</span><span>${n}</span>`;
+    if (onClick) b.onclick = () => onClick(k); else b.disabled = true;
+    el.appendChild(b);
+  });
+}
+function setCountry(c){ F.country = c; render(); }
+function setGroup(g){ F.group = g; $("#group").value = g; render(); }
+
+let queued = false;
+function render(){ if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } }
+function draw(){
+  const list = filtered(), base = filtered({noCountry:true});
+  counts = new Map(tally(base, "country"));
+  globe.pointsData(F.layers.points ? list : []);
+  globe.hexBinPointsData(F.layers.hex ? list : []);
+  curRecent = F.layers.alert ? list.filter(isRecent).slice(0, 80) : [];
+  refreshRings();
+  const arcs = [];
+  if (F.layers.arcs) list.forEach(e => {
+    const o = origins[(e.group || "").toLowerCase()];
+    if (o && o.country !== e.country && arcs.length < 200)
+      arcs.push({startLat:o.lat, startLng:o.lng, endLat:e.lat, endLng:e.lng, e, o});
+  });
+  globe.arcsData(arcs);
+  updatePolys();
+
+  barList($("#topCountries"), tally(base, "country"), "#ef7b45", setCountry, cname);
+  barList($("#topGroups"), tally(list, "group"), "#ef476f", setGroup);
+  barList($("#topSectors"), tally(list, "sector"), "#3aa6c9", null);
+
+  const chips = $("#chips"); chips.innerHTML = "";
+  if (F.country) chips.insertAdjacentHTML("beforeend", `<button data-x="country">${esc(cname(F.country))} ✕</button>`);
+  if (F.group) chips.insertAdjacentHTML("beforeend", `<button data-x="group">${esc(F.group)} ✕</button>`);
+  chips.querySelectorAll("button").forEach(b => b.onclick = () => b.dataset.x === "country" ? setCountry("") : setGroup(""));
+
+  $("#count").textContent = `${list.length} événements affichés sur ${events.size} suivis` + (planeCount ? ` · ${planeCount} avions en vol` : "");
+  drawTimeline();
+  const sel = $("#group"), cur = F.group;
+  const groups = tally([...events.values()], "group");
+  if (sel.options.length - 1 !== groups.length){
+    sel.innerHTML = '<option value="">Tous les groupes</option>' +
+      groups.map(([g, n]) => `<option value="${esc(g)}">${esc(g)} (${n})</option>`).join("");
+    sel.value = cur;
+  }
+}
+function drawTimeline(){
+  const now = Date.now(), days = new Array(30).fill(0);
+  filtered({noPeriod:true}).forEach(e => {
+    const x = when(e); if (x === null) return;
+    const i = Math.floor((now - x) / DAY);
+    if (i >= 0 && i < 30) days[i]++;
+  });
+  const max = Math.max(1, ...days), box = $("#bars");
+  box.innerHTML = days.map((n, i) => {
+    const d = new Date(now - i * DAY).toLocaleDateString("fr-FR", {day:"numeric", month:"short"});
+    return `<div class="${!F.days || i < F.days ? "in" : ""}" style="height:${Math.max(4, 100 * n / max)}%" title="${esc(d)} : ${n}"></div>`;
+  }).reverse().join("");
+}
+
+/* ---------- flux et failles ---------- */
+function pushFeed(html){ feedItems.unshift(html); feedItems.length = Math.min(feedItems.length, 40); if (tab === "feed") drawTab(); }
+function drawTab(){
+  const body = $("#tabbody");
+  if (tab === "feed"){
+    body.innerHTML = feedItems.length ? feedItems.join("") : '<div class="empty">En attente de nouvelles revendications</div>';
+    body.querySelectorAll("[data-e]").forEach(b => b.onclick = () => { const e = events.get(b.dataset.e); if (e) openEvent(e); });
+  } else {
+    body.innerHTML = `<div class="kevhead"><b>${kev.total}</b> failles exploitées au catalogue CISA, dont <b>${kev.ransomware_known}</b> utilisées par des ransomwares</div>` +
+      (kev.recent.length ? kev.recent.map(k => `<button class="item" data-k="${esc(k.cve)}">
+        <b>${esc(k.cve)}</b>${k.ransomware ? '<span class="tag">ransomware</span>' : ""}
+        <small>${esc(k.vendor)} ${esc(k.product)} · ajoutée le ${esc(k.added)}</small></button>`).join("")
+        : '<div class="empty">Catalogue indisponible pour le moment</div>');
+    body.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const k = kev.recent.find(x => x.cve === b.dataset.k); if (k) openKev(k); });
+  }
+}
+const feedLine = e => `<button class="item" data-e="${esc(e.id)}"><b>${esc(e.group)}</b> a visé ${esc(e.victim)}
+  <small>${esc(cname(e.country))} · ${esc(e.sector)}</small></button>`;
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x === b));
+  drawTab();
+});
+
+/* ---------- fiches ---------- */
+function openPanel(html){
+  const p = $("#detail");
+  p.innerHTML = `<button id="close">Fermer</button>${html}`;
+  p.classList.add("open");
+  $("#close").onclick = closePanel;
+}
+function closePanel(){ $("#detail").classList.remove("open"); }
+addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+
+function openEvent(e){
+  const all = [...events.values()];
+  const sameGroup = all.filter(x => x.group === e.group);
+  const nCountries = new Set(sameGroup.map(x => x.country)).size;
+  const sameCountry = all.filter(x => x.country === e.country && x.id !== e.id).length;
+  const src = safeUrl(e.url);
+  const o = origins[(e.group || "").toLowerCase()];
+  const originTxt = o ? `${esc(cname(o.country))}, confiance ${esc(o.confidence)}${o.source ? ` (<a href="${esc(safeUrl(o.source))}" target="_blank" rel="noopener noreferrer">source</a>)` : ""}` + (o.note ? `<br><small>${esc(o.note)}</small>` : "")
+    : "non documentée";
+  const cves = (e.cves || []).map(c =>
+    `<a href="https://nvd.nist.gov/vuln/detail/${esc(c)}" target="_blank" rel="noopener noreferrer">${esc(c)}</a>${(e.kev_hits || []).includes(c) ? " (KEV)" : ""}`).join(", ");
+  openPanel(`
+    <h3>${esc(e.victim)}</h3>
+    <div style="color:${STATUS[e.status].c}">${STATUS[e.status].l} · score ${e.score}/100</div>
+    <dl>
+      <dt>Groupe</dt><dd>${esc(e.group)}</dd>
+      <dt>Type</dt><dd>${esc(e.type)}</dd>
+      <dt>Pays visé</dt><dd>${esc(cname(e.country))}</dd>
+      <dt>Origine présumée</dt><dd>${originTxt}</dd>
+      <dt>Secteur</dt><dd>${esc(e.sector)}</dd>
+      <dt>Détecté</dt><dd>${esc(fmtDate(e.ts))}</dd>
+      <dt>Signaux</dt><dd>${(e.signals || []).map(s => esc(SIGNALS[s] || s)).join(", ")}</dd>
+      <dt>Failles citées</dt><dd>${cves || "aucune"}</dd>
+      <dt>Source</dt><dd>${esc(e.source)}</dd>
+    </dl>
+    <div class="ctx">Ce groupe a revendiqué <b>${sameGroup.length}</b> victime(s) dans <b>${nCountries}</b> pays sur la période suivie.
+      ${sameCountry ? `<br><b>${sameCountry}</b> autre(s) victime(s) dans ce pays.` : ""}</div>
+    <p>${esc(e.description) || "Pas de description publique."}</p>
+    ${src ? `<p><a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Voir la source</a></p>` : ""}`);
+  globe.pointOfView({lat:e.lat, lng:e.lng, altitude:1.6}, 900);
+}
+function openKev(k){
+  openPanel(`
+    <h3>${esc(k.cve)}</h3>
+    <div>${esc(k.name)}${k.ransomware ? '<span class="tag">utilisée par des ransomwares</span>' : ""}</div>
+    <dl>
+      <dt>Produit</dt><dd>${esc(k.vendor)} ${esc(k.product)}</dd>
+      <dt>Ajoutée le</dt><dd>${esc(k.added)}</dd>
+      <dt>Échéance CISA</dt><dd>${esc(k.due) || "inconnue"}</dd>
+    </dl>
+    <p>${esc(k.description)}</p>
+    <div class="ctx"><b>Action demandée</b><br>${esc(k.action) || "Non précisée"}</div>
+    <p><a href="https://nvd.nist.gov/vuln/detail/${esc(k.cve)}" target="_blank" rel="noopener noreferrer">Fiche NVD</a></p>`);
+}
+
+/* ---------- contrôles ---------- */
+document.querySelectorAll("#period button").forEach(b => b.onclick = () => {
+  F.days = +b.dataset.d;
+  document.querySelectorAll("#period button").forEach(x => x.classList.toggle("on", x === b));
+  render();
+});
+document.querySelectorAll("[data-s]").forEach(c => c.onchange = () => {
+  c.checked ? F.status.add(c.dataset.s) : F.status.delete(c.dataset.s); render();
+});
+$("#q").oninput = e => { F.q = e.target.value; render(); };
+$("#group").onchange = e => { F.group = e.target.value; render(); };
+$("#l-countries").onchange = e => { F.layers.countries = e.target.checked; render(); };
+$("#l-hex").onchange = e => { F.layers.hex = e.target.checked; render(); };
+$("#l-points").onchange = e => { F.layers.points = e.target.checked; render(); };
+const savedStyle = (() => { try { return localStorage.getItem("cg-style") || "nuit"; } catch { return "nuit"; } })();
+$("#style").value = STYLES[savedStyle] ? savedStyle : "nuit";
+applyStyle($("#style").value);
+$("#style").onchange = e => applyStyle(e.target.value);
+$("#l-alert").onchange = e => { F.layers.alert = e.target.checked; render(); };
+$("#l-arcs").onchange = e => { F.layers.arcs = e.target.checked; render(); };
+setInterval(() => { blink = !blink; if (F.layers.alert && F.layers.points) globe.pointColor(e => pointColor(e)); }, 650);
+$("#l-planes").onchange = e => { F.layers.planes = e.target.checked; refreshLayers(); render(); };
+$("#l-clouds").onchange = e => { F.layers.clouds = e.target.checked; refreshLayers(); };
+$("#l-borders").onchange = e => { F.layers.borders = e.target.checked; refreshLayers(); };
+$("#l-cities").onchange = e => { F.layers.cities = e.target.checked; refreshLayers(); };
+$("#l-rotate").onchange = e => { ctl.autoRotate = e.target.checked; };
+ctl.addEventListener("start", () => { ctl.autoRotate = false; $("#l-rotate").checked = false; });
+
+/* ---------- flux temps réel ---------- */
+function connect(){
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  ws.onopen = () => $("#live").classList.add("on");
+  ws.onmessage = m => {
+    const msg = JSON.parse(m.data);
+    if (msg.type === "snapshot"){
+      msg.events.forEach(e => events.set(e.id, e));
+      if (msg.kev) kev = msg.kev;
+      if (msg.origins) origins = msg.origins;
+      if (msg.planes && msg.planes.items && msg.planes.items.length) setPlanes(msg.planes.ts, msg.planes.items);
+      feedItems.length = 0;
+      [...events.values()].sort((a, b) => (when(b) || 0) - (when(a) || 0)).slice(0, 12).reverse()
+        .forEach(e => feedItems.unshift(feedLine(e)));
+      drawTab();
+    }
+    if (msg.type === "event"){
+      const e = msg.event; events.set(e.id, e);
+      pulses.push(e); refreshRings();
+      setTimeout(() => { pulses = pulses.filter(p => p !== e); refreshRings(); }, 6000);
+      pushFeed(feedLine(e));
+    }
+    if (msg.type === "origins") origins = msg.origins;
+    if (msg.type === "planes") setPlanes(msg.ts, msg.items);
+    if (msg.type === "kev"){
+      kev = msg.kev;
+      pushFeed(`<div class="item"><b>Catalogue CISA mis à jour</b><small>${esc((msg.new || []).join(", "))}</small></div>`);
+      if (tab === "kev") drawTab();
+    }
+    render();
+  };
+  ws.onclose = () => { $("#live").classList.remove("on"); setTimeout(connect, 3000); };
+}
+connect();
+drawTab();
+enhanceGlobe();
+</script>
+</body>
+</html>

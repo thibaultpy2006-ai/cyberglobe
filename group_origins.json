@@ -1,0 +1,33 @@
+{
+  "_aide": "Format : \"nom du groupe en minuscules\": {\"country\": \"RU\", \"confidence\": \"faible|moyenne|forte\", \"source\": \"lien\", \"note\": \"precision facultative\"}. Les cles qui commencent par _ sont ignorees. Une origine presumee n'est jamais une preuve de localisation.",
+  "qilin": {
+    "country": "RU",
+    "confidence": "faible",
+    "source": "https://www.huntress.com/threat-library/threat-actors/qilin",
+    "note": "Opérateurs réputés russophones (artefacts de code en russe, exclusion des pays de la CEI, recrutement sur forums russes). Aucune attribution gouvernementale publiée, localisation exacte inconnue."
+  },
+  "akira": {
+    "country": "RU",
+    "confidence": "faible",
+    "source": "https://blog.barracuda.com/2025/02/11/akira--modern-ransomware-with-a-retro-vibe",
+    "note": "Lien technique probable avec l'ancien groupe Conti et indices de langue russe, mais aucun pays d'origine confirmé publiquement."
+  },
+  "lockbit": {
+    "country": "RU",
+    "confidence": "forte",
+    "source": "https://www.justice.gov/usao-nj/media/1350946/dl",
+    "note": "Chef présumé inculpé aux États-Unis (mai 2024) : ressortissant russe résidant à Voronej."
+  },
+  "lockbit3": {
+    "country": "RU",
+    "confidence": "forte",
+    "source": "https://www.justice.gov/usao-nj/media/1350946/dl",
+    "note": "Même source que LockBit : inculpation du chef présumé, ressortissant russe."
+  },
+  "lockbit5": {
+    "country": "RU",
+    "confidence": "moyenne",
+    "source": "https://www.justice.gov/usao-nj/media/1350946/dl",
+    "note": "Relance de la marque LockBit en 2025. La source porte sur la direction historique ; la continuité avec la version 5.0 est supposée, pas démontrée."
+  }
+}
